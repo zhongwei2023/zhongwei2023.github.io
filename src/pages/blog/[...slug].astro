@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts
+    .filter((post) => !post.data.draft)
+    .map((post) => ({
+      params: { slug: post.id },
+      props: { post },
+    }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const published = (await getCollection('posts'))
+  .filter((item) => !item.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const currentIndex = published.findIndex((item) => item.id === post.id);
+const prevPost = published[currentIndex + 1];
+const nextPost = published[currentIndex - 1];
+---
+<BaseLayout title={`${post.data.title} | Weizhong Huang`} description={post.data.description}>
+  <article class="post">
+    <header>
+      <h1>{post.data.title}</h1>
+      <p class="meta">
+        <time datetime={post.data.date.toISOString()}>{post.data.date.toISOString().slice(0, 10)}</time>
+      </p>
+      <div class="tags">
+        {post.data.tags.map((tag) => <a class="tag" href={`/tags/${tag}`}>{tag}</a>)}
+      </div>
+    </header>
+
+    <div class="post-content">
+      <Content />
+    </div>
+
+    <nav class="post-nav" aria-label="文章导航">
+      {
+        prevPost && (
+          <a href={`/blog/${prevPost.id}`}>
+            <span class="meta">上一篇</span>
+            <span>{prevPost.data.title}</span>
+          </a>
+        )
+      }
+      {
+        nextPost && (
+          <a class="next" href={`/blog/${nextPost.id}`}>
+            <span class="meta">下一篇</span>
+            <span>{nextPost.data.title}</span>
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</BaseLayout>
